@@ -28,6 +28,31 @@ STATUS = {
         }
     ],
     "dashboard_order": {"recovery": 10},
+    "studies": [
+        {
+            "queue": "standard",
+            "study": "c1-run19",
+            "dashboard": "copilot",
+            "ready": 300,
+            "running": 2,
+            "paused": 0,
+            "oldest_ready": "2026-12-01T09:00:00-05:00",
+            "top_priority": 10,
+            "models": ["qwen3:14b"],
+        }
+    ],
+    "claims": [
+        {
+            "gpu": "box-b-gpu0",
+            "id": "x1",
+            "for": "235B decode",
+            "kind": "file",
+            "pid": 12,
+            "until": 1796200000,
+            "at": 1.5,
+        },
+        {"gpu": "tug-gpu0", "id": "pid-9", "for": "", "kind": "vram", "pid": 9, "at": 2, "name": "python", "mb": 20500},
+    ],
     "model_loads": [{"gpu": "tug-gpu0", "model": "x"}],
 }
 
@@ -54,6 +79,9 @@ def test_reads_broker_status(client, monkeypatch):
         "n": 12,
         "oldest": "2026-12-01 09:10:00-05:00",
     }
+    assert body["studies"][0]["dashboard"] == "copilot" and body["studies"][0]["models"] == ["qwen3:14b"]
+    assert body["claims"][0]["holder"] == "235B decode" and body["claims"][0]["until"] == "1796200000"
+    assert body["claims"][1]["kind"] == "vram" and body["claims"][1]["mb"] == 20500
     assert "model_loads" not in body
 
 

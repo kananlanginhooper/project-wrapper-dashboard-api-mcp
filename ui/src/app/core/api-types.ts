@@ -92,6 +92,49 @@ export interface components {
             login: components["schemas"]["LoginConfig"];
         };
         /**
+         * Claim
+         * @description A GPU held outside the queue: a gpuq claim file (kind "file") or a process holding VRAM without one ("vram").
+         */
+        Claim: {
+            /** Gpu */
+            gpu: string;
+            /**
+             * Id
+             * @default
+             */
+            id: string;
+            /**
+             * Holder
+             * @description Why: the claim's own words
+             * @default
+             */
+            holder: string;
+            /**
+             * Kind
+             * @default file
+             */
+            kind: string;
+            /** Pid */
+            pid?: number | null;
+            /**
+             * Until
+             * @description ISO time, or epoch seconds as text, as the claim wrote it
+             */
+            until?: string | null;
+            /**
+             * At
+             * @description When the claim started (epoch seconds)
+             */
+            at?: number | null;
+            /**
+             * Name
+             * @description The process holding VRAM (kind vram)
+             */
+            name?: string | null;
+            /** Mb */
+            mb?: number | null;
+        };
+        /**
          * Depth
          * @description Items waiting, running or paused: one row per queue, model, priority level and state.
          */
@@ -157,6 +200,16 @@ export interface components {
             /** Depth */
             depth?: components["schemas"]["Depth"][];
             /**
+             * Studies
+             * @description Whose work is open, per queue + study
+             */
+            studies?: components["schemas"]["Study"][];
+            /**
+             * Claims
+             * @description GPUs held outside the queue; a GPU not listed isn't
+             */
+            claims?: components["schemas"]["Claim"][];
+            /**
              * Dashboard Order
              * @description Ranks standard and backup work
              */
@@ -193,6 +246,39 @@ export interface components {
              * @default fill
              */
             mode: string;
+        };
+        /**
+         * Study
+         * @description Open work for one queue + study + dashboard.
+         */
+        Study: {
+            /** Queue */
+            queue: string;
+            /** Study */
+            study: string;
+            /** Dashboard */
+            dashboard?: string | null;
+            /**
+             * Ready
+             * @default 0
+             */
+            ready: number;
+            /**
+             * Running
+             * @default 0
+             */
+            running: number;
+            /**
+             * Paused
+             * @default 0
+             */
+            paused: number;
+            /** Oldest Ready */
+            oldest_ready?: string | null;
+            /** Top Priority */
+            top_priority?: number | null;
+            /** Models */
+            models?: string[];
         };
         /**
          * Tab

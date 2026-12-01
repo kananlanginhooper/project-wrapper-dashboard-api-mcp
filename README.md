@@ -56,7 +56,7 @@ Its tabs are other projects' public demos, each running on mock data. They're li
 
 ## GPU queues page
 
-`/gpu-queues`, the last tab. It shows what each GPU has loaded and what's waiting, running or paused in the priority, standard and backup queues. The data comes from the GPU run broker's status (`GPU_STATUS_URL`, from the Server Services repo), through `GET /api/gpu-queues`, every 10 seconds while the page is visible. It's read-only: pause, cancel and reprioritize stay with whoever submitted the work.
+`/gpu-queues`, the last tab. It shows what each GPU has loaded (or who holds it outside the queue: a `gpuq` claim, or a process using its memory), and what's waiting, running or paused in the priority, standard and backup queues, by study and dashboard and by model and level. The data comes from the GPU run broker's status (`GPU_STATUS_URL`, from the Server Services repo), through `GET /api/gpu-queues`, every 10 seconds while the page is visible. It's read-only: pause, cancel and reprioritize stay with whoever submitted the work.
 
 ## Tabs
 

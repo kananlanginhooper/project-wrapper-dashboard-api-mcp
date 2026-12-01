@@ -28,6 +28,8 @@ def gpu_queues(response: Response) -> GpuQueues:
             reservation=body.get("reservation"),
             gpus=body.get("gpus") or [],
             depth=body.get("work") or [],
+            studies=body.get("studies") or [],
+            claims=body.get("claims") or [],
             dashboard_order=body.get("dashboard_order") or {},
         )
     except Exception as e:  # down, slow or a changed shape: say so on the page instead of a 500

@@ -128,6 +128,94 @@
         "title": "AppConfig",
         "description": "GET /api/config: the group-standard runtime config every app serves."
       },
+      "Claim": {
+        "properties": {
+          "gpu": {
+            "type": "string",
+            "title": "Gpu"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "default": ""
+          },
+          "holder": {
+            "type": "string",
+            "title": "Holder",
+            "description": "Why: the claim's own words",
+            "default": ""
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "file"
+          },
+          "pid": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pid"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "ISO time, or epoch seconds as text, as the claim wrote it"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "When the claim started (epoch seconds)"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "The process holding VRAM (kind vram)"
+          },
+          "mb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gpu"
+        ],
+        "title": "Claim",
+        "description": "A GPU held outside the queue: a gpuq claim file (kind \"file\") or a process holding VRAM without one (\"vram\")."
+      },
       "Depth": {
         "properties": {
           "queue": {
@@ -286,6 +374,22 @@
             "type": "array",
             "title": "Depth"
           },
+          "studies": {
+            "items": {
+              "$ref": "#/components/schemas/Study"
+            },
+            "type": "array",
+            "title": "Studies",
+            "description": "Whose work is open, per queue + study"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/Claim"
+            },
+            "type": "array",
+            "title": "Claims",
+            "description": "GPUs held outside the queue; a GPU not listed isn't"
+          },
           "dashboard_order": {
             "additionalProperties": {
               "type": "integer"
@@ -360,6 +464,80 @@
         ],
         "title": "Reservation",
         "description": "Who holds the priority slot, until when (mode fill: others run on idle GPUs; exclusive: nothing else runs)."
+      },
+      "Study": {
+        "properties": {
+          "queue": {
+            "type": "string",
+            "title": "Queue"
+          },
+          "study": {
+            "type": "string",
+            "title": "Study"
+          },
+          "dashboard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dashboard"
+          },
+          "ready": {
+            "type": "integer",
+            "title": "Ready",
+            "default": 0
+          },
+          "running": {
+            "type": "integer",
+            "title": "Running",
+            "default": 0
+          },
+          "paused": {
+            "type": "integer",
+            "title": "Paused",
+            "default": 0
+          },
+          "oldest_ready": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Ready"
+          },
+          "top_priority": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Priority"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queue",
+          "study"
+        ],
+        "title": "Study",
+        "description": "Open work for one queue + study + dashboard."
       },
       "Tab": {
         "properties": {

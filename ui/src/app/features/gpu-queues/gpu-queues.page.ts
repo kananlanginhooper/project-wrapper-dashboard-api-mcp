@@ -10,7 +10,8 @@ import { MatTableModule } from '@angular/material/table';
 import { StackTable } from '../../../for-apps/stack-table';
 import { EmptyState, StatTile, StatusPill, Tone } from '../../../for-apps/status';
 import { TapTooltip } from '../../../for-apps/tap-tooltip';
-import { GpuDepth, GpuQueues } from '../../core/models';
+import { GpuClaim, GpuDepth, GpuQueues } from '../../core/models';
+import { TabsService } from '../../core/tabs.service';
 
 const POLL_MS = 10_000;
 const QUEUES = ['priority', 'standard', 'backup'] as const;
@@ -75,11 +76,23 @@ type Ts = string | null | undefined;
         <!-- the shared tile classes, not <app-stat-tile>: a model name needs a smaller value line than a number -->
         <div class="app-tiles gpus">
           @for (g of d.gpus; track g.gpu) {
-            <div class="app-tile" [attr.data-tone]="gpuTone(g.model, g.last_seen) || null">
-              <span class="label">{{ g.gpu }}</span>
-              <span class="value model" [title]="g.model || ''">{{ g.model || 'idle' }}</span>
-              <span class="hint">{{ gpuHint(g.model_since, g.ctx, g.last_seen) }}</span>
-            </div>
+            @let c = claims().get(g.gpu);
+            @if (c) {
+              <!-- held outside the queue: the worker has unloaded Ollama and claims nothing -->
+              <div class="app-tile" data-tone="warn">
+                <span class="label">{{ g.gpu }}</span>
+                <span class="value model" [title]="c.holder || c.id">{{
+                  c.kind === 'vram' ? c.name || 'another process' : 'held'
+                }}</span>
+                <span class="hint">{{ claimHint(c) }}</span>
+              </div>
+            } @else {
+              <div class="app-tile" [attr.data-tone]="gpuTone(g.model, g.last_seen) || null">
+                <span class="label">{{ g.gpu }}</span>
+                <span class="value model" [title]="g.model || ''">{{ g.model || 'idle' }}</span>
+                <span class="hint">{{ gpuHint(g.model_since, g.ctx, g.last_seen) }}</span>
+              </div>
+            }
           } @empty {
             <app-empty-state message="No GPU worker has reported yet." />
           }
@@ -99,7 +112,58 @@ type Ts = string | null | undefined;
           }
         </div>
 
+        @if (studies().length) {
+          <h3>Whose work</h3>
+          <table mat-table appStackTable [dataSource]="studies()" class="depth">
+            <ng-container matColumnDef="study">
+              <th mat-header-cell *matHeaderCellDef>Study</th>
+              <td mat-cell *matCellDef="let s" class="mono">{{ s.study }}</td>
+            </ng-container>
+            <ng-container matColumnDef="dashboard">
+              <th mat-header-cell *matHeaderCellDef>Dashboard</th>
+              <td mat-cell *matCellDef="let s">{{ dashboard(s.dashboard) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="queue">
+              <th mat-header-cell *matHeaderCellDef>Queue</th>
+              <td mat-cell *matCellDef="let s">{{ s.queue }}</td>
+            </ng-container>
+            <ng-container matColumnDef="ready">
+              <th mat-header-cell *matHeaderCellDef>Waiting</th>
+              <td mat-cell *matCellDef="let s" class="num">{{ s.ready }}</td>
+            </ng-container>
+            <ng-container matColumnDef="running">
+              <th mat-header-cell *matHeaderCellDef>Running</th>
+              <td mat-cell *matCellDef="let s" class="num">
+                @if (s.running) {
+                  <app-pill tone="ok">{{ s.running }}</app-pill>
+                } @else {
+                  0
+                }
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="paused">
+              <th mat-header-cell *matHeaderCellDef>Paused</th>
+              <td mat-cell *matCellDef="let s" class="num">{{ s.paused }}</td>
+            </ng-container>
+            <ng-container matColumnDef="top">
+              <th mat-header-cell *matHeaderCellDef>Top level</th>
+              <td mat-cell *matCellDef="let s" class="num">{{ s.top_priority ?? '–' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="oldest">
+              <th mat-header-cell *matHeaderCellDef>Oldest waiting</th>
+              <td mat-cell *matCellDef="let s">{{ s.oldest_ready ? ago(s.oldest_ready) : '–' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="models">
+              <th mat-header-cell *matHeaderCellDef>Models</th>
+              <td mat-cell *matCellDef="let s" class="mono">{{ s.models?.join(', ') }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="studyCols"></tr>
+            <tr mat-row *matRowDef="let s; columns: studyCols"></tr>
+          </table>
+        }
+
         @if (rows().length) {
+          <h3>By model and level</h3>
           <table mat-table appStackTable [dataSource]="rows()" class="depth">
             <ng-container matColumnDef="queue">
               <th mat-header-cell *matHeaderCellDef>Queue</th>
@@ -187,6 +251,11 @@ type Ts = string | null | undefined;
       font: var(--app-text-lg);
       font-family: var(--app-font-mono);
     }
+    h3 {
+      margin: var(--app-space-4) 0 0;
+      font: var(--app-text-md);
+      font-weight: 600;
+    }
     .depth {
       width: 100%;
       margin-top: var(--app-space-3);
@@ -201,7 +270,24 @@ type Ts = string | null | undefined;
 })
 export class GpuQueuesPage {
   protected readonly cols = ['queue', 'model', 'priority', 'ready', 'running', 'paused', 'oldest'];
+  protected readonly studyCols = [
+    'study',
+    'dashboard',
+    'queue',
+    'ready',
+    'running',
+    'paused',
+    'top',
+    'oldest',
+    'models',
+  ];
   protected readonly data = signal<GpuQueues | null>(null);
+  private readonly tabs = inject(TabsService);
+  protected readonly studies = computed(() => this.data()?.studies ?? []);
+  /** Live claims by GPU (at most one each). */
+  protected readonly claims = computed(
+    () => new Map((this.data()?.claims ?? []).map((c) => [c.gpu, c] as const)),
+  );
   private readonly fetchedAt = signal(0);
   private readonly now = signal(Date.now());
 
@@ -285,6 +371,22 @@ export class GpuQueuesPage {
     if (since) parts.push(`loaded ${this.ago(since)}`);
     if (ctx) parts.push(`${Math.round(ctx / 1024)}k context`);
     return parts.join(' · ');
+  }
+
+  /** Who holds a GPU outside the queue, since when and until when. */
+  protected claimHint(c: GpuClaim): string {
+    const since = c.at ? ` · since ${this.ago(new Date(c.at * 1000).toISOString())}` : '';
+    if (c.kind === 'vram')
+      return `${((c.mb ?? 0) / 1024).toFixed(1)} GB without a claim file${c.pid ? ` · pid ${c.pid}` : ''}${since}`;
+    const until = c.until
+      ? ` · until ${this.when(/^\d+(\.\d+)?$/.test(c.until) ? new Date(+c.until * 1000).toISOString() : c.until)}`
+      : '';
+    return `${c.holder || c.id}${since}${until}`;
+  }
+
+  /** A dashboard id as its tab title. */
+  protected dashboard(id: string | null | undefined): string {
+    return id ? (this.tabs.byId(id)?.title ?? id) : '–';
   }
 
   protected gpuTone(model: Ts, seen: Ts): Tone {
