@@ -12,9 +12,9 @@ import { TabBar } from './features/shell/tab-bar';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, NavBar, TabBar],
   template: `
-    <app-nav-bar [tabs]="tabs.tabs()" [activeId]="activeId()" [note]="note()" />
+    <app-nav-bar [tabs]="tabs.all()" [activeId]="activeId()" [note]="note()" />
     <main><router-outlet /></main>
-    <app-tab-bar [tabs]="tabs.tabs()" [activeId]="activeId()" [note]="note()" />
+    <app-tab-bar [tabs]="tabs.all()" [activeId]="activeId()" [note]="note()" />
   `,
   styles: `
     app-nav-bar {

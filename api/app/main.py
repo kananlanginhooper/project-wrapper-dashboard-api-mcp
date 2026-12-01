@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 
-from app.api.routes import config, health, tabs, ui
+from app.api.routes import config, gpu, health, tabs, ui
 from app.core.config import get_settings
 from app.db import session as db
 
@@ -34,6 +34,7 @@ def create_app() -> FastAPI:
 
     app.include_router(config.router)
     app.include_router(tabs.router)
+    app.include_router(gpu.router)
     app.include_router(health.router)
     app.include_router(ui.router)  # last: its catch-all serves the UI
     return app

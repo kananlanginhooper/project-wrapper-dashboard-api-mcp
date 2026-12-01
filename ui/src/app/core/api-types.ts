@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/gpu-queues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each GPU has loaded and what's queued for it */
+        get: operations["gpu_queues_api_gpu_queues_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -74,6 +91,77 @@ export interface components {
             frameParents: string[];
             login: components["schemas"]["LoginConfig"];
         };
+        /**
+         * Depth
+         * @description Items waiting, running or paused: one row per queue, model, priority level and state.
+         */
+        Depth: {
+            /** Queue */
+            queue: string;
+            /** Model */
+            model: string;
+            /** Priority */
+            priority: number;
+            /**
+             * State
+             * @description ready, claimed (running) or paused
+             */
+            state: string;
+            /** N */
+            n: number;
+            /** Oldest */
+            oldest?: string | null;
+        };
+        /**
+         * Gpu
+         * @description One GPU and the model its Ollama has loaded.
+         */
+        Gpu: {
+            /** Gpu */
+            gpu: string;
+            /**
+             * Host
+             * @default
+             */
+            host: string;
+            /** Model */
+            model?: string | null;
+            /** Ctx */
+            ctx?: number | null;
+            /** Model Since */
+            model_since?: string | null;
+            /** Last Seen */
+            last_seen?: string | null;
+        };
+        /** GpuQueues */
+        GpuQueues: {
+            /**
+             * Configured
+             * @description False when GPU_STATUS_URL isn't set
+             */
+            configured: boolean;
+            /**
+             * Error
+             * @description Why the broker couldn't be read; the rest is then empty
+             * @default
+             */
+            error: string;
+            /**
+             * At
+             * @description The broker's clock (Unix seconds)
+             */
+            at?: number | null;
+            reservation?: components["schemas"]["Reservation"] | null;
+            /** Gpus */
+            gpus?: components["schemas"]["Gpu"][];
+            /** Depth */
+            depth?: components["schemas"]["Depth"][];
+            /**
+             * Dashboard Order
+             * @description Ranks standard and backup work
+             */
+            dashboard_order?: Record<string, number>;
+        };
         /** Health */
         Health: {
             /** Ok */
@@ -87,6 +175,24 @@ export interface components {
             issuer: string;
             /** Clientid */
             clientId: string;
+        };
+        /**
+         * Reservation
+         * @description Who holds the priority slot, until when (mode fill: others run on idle GPUs; exclusive: nothing else runs).
+         */
+        Reservation: {
+            /** Until */
+            until: string;
+            /**
+             * Holder
+             * @default
+             */
+            holder: string;
+            /**
+             * Mode
+             * @default fill
+             */
+            mode: string;
         };
         /**
          * Tab
@@ -178,6 +284,24 @@ export interface operations {
                 headers: Record<string, unknown>;
                 content: {
                     "application/json": components["schemas"]["TabList"];
+                };
+            };
+        };
+    };
+    gpu_queues_api_gpu_queues_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: Record<string, unknown>;
+                content: {
+                    "application/json": components["schemas"]["GpuQueues"];
                 };
             };
         };

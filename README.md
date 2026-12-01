@@ -1,9 +1,9 @@
 # Home dashboards (project-wrapper-dashboard-api-mcp)
 
-One top nav over many dashboards. Every tab is a **standalone app shown in an iframe**: the wrapper knows nothing about what's inside it.
+One top nav over many dashboards. Every dashboard tab is a **standalone app shown in an iframe**: the wrapper knows nothing about what's inside it. The one page built into the wrapper itself is **GPU queues** (below).
 
 - **`ui/`**: the Angular shell, which holds the nav and one full-size iframe per tab.
-- **`api/`**: a FastAPI back end. It serves the built shell plus `GET /api/config` and `GET /api/tabs`.
+- **`api/`**: a FastAPI back end. It serves the built shell plus `GET /api/config`, `GET /api/tabs` and `GET /api/gpu-queues`.
 - **Docker:** `docker compose up -d --build` runs everything, with `restart: unless-stopped`.
 
 **Planned:**
@@ -33,7 +33,7 @@ It follows the group template. Details and before/after screenshots are in [docs
 
 `cd ui && npm run build:demo` writes a back-end-free demo to `docs/`:
 - the shell, built for `/project-wrapper-dashboard-api-mcp/`
-- a static `api/tabs` and `api/config`
+- a static `api/tabs`, `api/config` and `api/gpu-queues` (no broker, so that page says so)
 - an About page
 
 Its tabs are other projects' public demos, each running on mock data. They're listed in [`ui/demo/tabs.json`](ui/demo/tabs.json). GitHub Pages serves `docs/` from `main`.
@@ -50,8 +50,13 @@ Its tabs are other projects' public demos, each running on mock data. They're li
 | `LOGIN`, `OIDC_ISSUER`, `OIDC_CLIENT_ID` | Login through the IdP (off until it is live) |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | The tab table (Postgres). Empty `DB_HOST` means the tabs file is used |
 | `TABS_ENV` | Which URL each tab gets (`laptop`, `server`, ...) |
+| `GPU_STATUS_URL` | The GPU run broker's read-only status, `http://<hub>:8099/status`. Empty means the GPU queues page says it isn't set |
 
 `GET /api/config` returns `{ apiBase, basePath, publicUrl, frameParents, login: { enabled, issuer, clientId } }`.
+
+## GPU queues page
+
+`/gpu-queues`, the last tab. It shows what each GPU has loaded and what's waiting, running or paused in the priority, standard and backup queues. The data comes from the GPU run broker's status (`GPU_STATUS_URL`, from the Server Services repo), through `GET /api/gpu-queues`, every 10 seconds while the page is visible. It's read-only: pause, cancel and reprioritize stay with whoever submitted the work.
 
 ## Tabs
 

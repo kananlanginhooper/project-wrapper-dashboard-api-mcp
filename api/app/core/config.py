@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     db_user: str = "home_dashboards"
     db_password: str = ""
 
+    # GPU queues page: the run broker's read-only status (GET http://<hub>:8099/status); empty = page says so
+    gpu_status_url: str = ""
+
     login: str = "off"
     oidc_issuer: str = ""
     oidc_client_id: str = ""

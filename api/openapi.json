@@ -47,6 +47,27 @@
         }
       }
     },
+    "/api/gpu-queues": {
+      "get": {
+        "tags": [
+          "gpu"
+        ],
+        "summary": "What each GPU has loaded and what's queued for it",
+        "operationId": "gpu_queues_api_gpu_queues_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GpuQueues"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "tags": [
@@ -107,6 +128,179 @@
         "title": "AppConfig",
         "description": "GET /api/config: the group-standard runtime config every app serves."
       },
+      "Depth": {
+        "properties": {
+          "queue": {
+            "type": "string",
+            "title": "Queue"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "ready, claimed (running) or paused"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "oldest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queue",
+          "model",
+          "priority",
+          "state",
+          "n"
+        ],
+        "title": "Depth",
+        "description": "Items waiting, running or paused: one row per queue, model, priority level and state."
+      },
+      "Gpu": {
+        "properties": {
+          "gpu": {
+            "type": "string",
+            "title": "Gpu"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host",
+            "default": ""
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "ctx": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ctx"
+          },
+          "model_since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Since"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gpu"
+        ],
+        "title": "Gpu",
+        "description": "One GPU and the model its Ollama has loaded."
+      },
+      "GpuQueues": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured",
+            "description": "False when GPU_STATUS_URL isn't set"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "Why the broker couldn't be read; the rest is then empty",
+            "default": ""
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "The broker's clock (Unix seconds)"
+          },
+          "reservation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gpus": {
+            "items": {
+              "$ref": "#/components/schemas/Gpu"
+            },
+            "type": "array",
+            "title": "Gpus"
+          },
+          "depth": {
+            "items": {
+              "$ref": "#/components/schemas/Depth"
+            },
+            "type": "array",
+            "title": "Depth"
+          },
+          "dashboard_order": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Dashboard Order",
+            "description": "Ranks standard and backup work"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured"
+        ],
+        "title": "GpuQueues"
+      },
       "Health": {
         "properties": {
           "ok": {
@@ -142,6 +336,30 @@
           "clientId"
         ],
         "title": "LoginConfig"
+      },
+      "Reservation": {
+        "properties": {
+          "until": {
+            "type": "string",
+            "title": "Until"
+          },
+          "holder": {
+            "type": "string",
+            "title": "Holder",
+            "default": ""
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode",
+            "default": "fill"
+          }
+        },
+        "type": "object",
+        "required": [
+          "until"
+        ],
+        "title": "Reservation",
+        "description": "Who holds the priority slot, until when (mode fill: others run on idle GPUs; exclusive: nothing else runs)."
       },
       "Tab": {
         "properties": {

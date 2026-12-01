@@ -1,7 +1,20 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { Tab, TabList } from './models';
 
 const POLL_MS = 30_000;
+
+/** Pages built into the wrapper itself (a route, not an iframe), shown after the dashboards. `url` is relative to the
+ *  wrapper's <base href>, for "open on its own". */
+const BUILT_IN: Tab[] = [
+  {
+    id: 'gpu-queues',
+    title: 'GPU queues',
+    url: 'gpu-queues',
+    order: 100_000,
+    description: 'What each GPU has loaded and what is queued for it',
+    icon: 'memory',
+  },
+];
 
 /** The tab list, re-read every 30 s and when the window regains focus, so a new dashboard appears without a reload. */
 @Injectable({ providedIn: 'root' })
@@ -9,6 +22,11 @@ export class TabsService {
   readonly tabs = signal<Tab[]>([]);
   readonly loaded = signal(false);
   readonly error = signal('');
+  /** What the nav shows: the dashboards, then the built-in pages. */
+  readonly all = computed(() => [
+    ...this.tabs(),
+    ...BUILT_IN.filter((b) => !this.tabs().some((t) => t.id === b.id)),
+  ]);
 
   constructor() {
     this.load();

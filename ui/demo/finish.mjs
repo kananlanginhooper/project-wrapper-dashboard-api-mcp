@@ -17,6 +17,8 @@ cpSync(build, docs, { recursive: true });
 cpSync(join(here, 'about.html'), join(docs, 'about.html'));
 mkdirSync(join(docs, 'api'), { recursive: true });
 cpSync(join(here, 'tabs.json'), join(docs, 'api', 'tabs'));
+// no run broker in the demo: the GPU queues page says so
+writeFileSync(join(docs, 'api', 'gpu-queues'), JSON.stringify({ configured: false, error: '', gpus: [], depth: [], dashboard_order: {} }));
 writeFileSync(join(docs, 'api', 'config'), JSON.stringify({
   apiBase: 'api/', basePath: '/project-wrapper-dashboard-api-mcp/', publicUrl: 'https://kananlanginhooper.github.io/project-wrapper-dashboard-api-mcp',
   frameParents: [], login: { enabled: false, issuer: '', clientId: '' },
