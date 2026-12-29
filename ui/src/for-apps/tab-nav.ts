@@ -64,7 +64,7 @@ function activeIndex(links: () => readonly NavLink[]) {
   selector: 'app-tab-strip',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatTabsModule, MatTooltipModule, RouterLink],
-  host: { '(window:resize)': 'showActive()' },
+  host: { '(window:resize)': 'showActive()', '(focusin)': 'keepFocusedInView($event)' },
   template: `
     <nav
       mat-tab-nav-bar
@@ -80,6 +80,7 @@ function activeIndex(links: () => readonly NavLink[]) {
           [active]="$index === active()"
           [matTooltip]="l.tooltip ?? ''"
           [matTooltipDisabled]="!l.tooltip"
+          (mousedown)="$event.preventDefault()"
           >{{ l.label }}</a
         >
       }
@@ -109,6 +110,16 @@ export class TabStrip {
       this.active();
       this.showActive();
     });
+  }
+
+  // A tab link getting focus makes Material's header set the strip's scrollLeft to 0 (it pages with a transform
+  // and assumes the strip never scrolls natively). After a scroll, that reset moved the strip between mouse down
+  // and up, so the click missed and only a second click worked. Mouse presses therefore don't focus a link (the
+  // (mousedown) above; the click still navigates), and keyboard focus brings the focused link back into view
+  // once the reset is done.
+  protected keepFocusedInView(e: FocusEvent): void {
+    const link = e.target as HTMLElement;
+    queueMicrotask(() => link.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   }
 
   /** Scroll the strip so the current tab is in view (also after a resize, e.g. a phone turning to landscape). */
